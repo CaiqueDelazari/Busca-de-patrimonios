@@ -1,0 +1,1 @@
+"""InventarTI application package."""

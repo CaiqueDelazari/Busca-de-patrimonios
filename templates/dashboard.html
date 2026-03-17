@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="top">
+    <div style="display: flex; align-items: center; gap: 10px;">
+        {% if show_admin_panel or show_device_panel %}
+            <a href="{{ url_for('dashboard') }}" style="font-size: 12px;">Voltar</a>
+        {% endif %}
+        {% if is_admin and not show_admin_panel %}
+            <a href="{{ url_for('dashboard', admin_panel=1) }}" style="font-size: 12px;">Aba admin</a>
+        {% endif %}
+        {% if not show_device_panel %}
+            <a href="{{ url_for('dashboard', device_panel=1) }}" style="font-size: 12px;">Aba dispositivo</a>
+        {% endif %}
+        <h2 style="margin: 0;">Rastreador de Sucata</h2>
+    </div>
+    <div>
+        Usuario: <strong>{{ user.nome }}</strong> ({{ user.permissao or "sem permissao" }}) |
+        <a href="{{ url_for('logout') }}">Sair</a>
+    </div>
+</div>
+
+{% if is_admin and show_admin_panel %}
+<div class="card">
+    <h3>Criar conta (Admin)</h3>
+    <form method="post" action="{{ url_for('admin_create_user') }}">
+        <div class="row">
+            <div>
+                <label>Nome *</label><br>
+                <input name="nome" required style="width: 100%;">
+            </div>
+            <div>
+                <label>Sobrenome</label><br>
+                <input name="sobrenome" style="width: 100%;">
+            </div>
+        </div>
+        <div class="row-3" style="margin-top: 10px;">
+            <div>
+                <label>Login *</label><br>
+                <input name="login" required style="width: 100%;">
+            </div>
+            <div>
+                <label>Senha *</label><br>
+                <input name="senha" type="password" required style="width: 100%;">
+            </div>
+            <div>
+                <label>Matricula</label><br>
+                <input name="matricula" style="width: 100%;">
+            </div>
+        </div>
+        <div class="row-3" style="margin-top: 10px;">
+            <div>
+                <label>Email</label><br>
+                <input name="email" style="width: 100%;">
+            </div>
+            <div>
+                <label>Cargo</label><br>
+                <input name="cargo" style="width: 100%;">
+            </div>
+            <div>
+                <label>Permissao</label><br>
+                <input name="permissao" value="usuario" style="width: 100%;">
+                <small>Use `adm` para administrador e `usuario` para usuario comum.</small>
+            </div>
+        </div>
+        <div style="margin-top: 10px;">
+            <label>Status (ativo)</label><br>
+            <input name="status" value="1" style="width: 120px;">
+            <small>`1` = ativo, `0` = inativo.</small>
+        </div>
+        <div style="margin-top: 12px;">
+            <button type="submit">Criar conta</button>
+        </div>
+    </form>
+</div>
+{% elif show_device_panel %}
+<div class="card">
+    <h3>Adicionar novo dispositivo</h3>
+    <form method="post" action="{{ url_for('create_device_from_panel') }}">
+        <div class="row-3">
+            {% for field in device_fields %}
+                <div>
+                    <label>{{ field.name }}{% if field.required %} *{% endif %}</label><br>
+                    <input
+                        name="{{ field.name }}"
+                        {% if field.required %}required{% endif %}
+                        style="width: 100%;"
+                    >
+                </div>
+            {% endfor %}
+        </div>
+        <div style="margin-top: 12px;">
+            <button type="submit">Cadastrar dispositivo</button>
+        </div>
+    </form>
+</div>
+{% else %}
+    <div class="card">
+        <h3>Dashboard</h3>
+        <p><strong>Total de dispositivos ativos:</strong> {{ dashboard_data.total_dispositivos }}</p>
+        <div style="margin-top: 14px;">
+            <label for="anotacoes"><strong>Anotacoes</strong></label><br>
+            <textarea
+                id="anotacoes"
+                placeholder="Digite aqui suas observacoes..."
+                style="width: 100%; min-height: 130px; padding: 10px; border: 1px solid #cfd7e6; border-radius: 6px; resize: vertical;"
+            ></textarea>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Busca rapida</h3>
+        <form method="get" action="{{ url_for('dashboard') }}">
+            <div class="row">
+                <div>
+                    <input name="q" value="{{ search_text }}" placeholder="Digite patrimonio ou responsavel" style="width: 100%;">
+                </div>
+                <div>
+                    <button type="submit">Buscar</button>
+                    <a href="{{ url_for('export_devices', q=search_text) }}"><button type="button" class="secondary">Exportar Excel</button></a>
+                </div>
+            </div>
+        </form>
+
+        {% if search_text %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Patrimonio</th>
+                        <th>Setor</th>
+                        <th>Responsavel</th>
+                        <th>IP</th>
+                        <th>MAC</th>
+                        <th>RustDesk</th>
+                        <th>AnyDesk</th>
+                        <th>Observacao</th>
+                        <th>Acao</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in devices %}
+                    <tr>
+                        <td>{{ d.id }}</td>
+                        <td>{{ d.patrimonio }}</td>
+                        <td>{{ d.setor }}</td>
+                        <td>{{ d.responsavel }}</td>
+                        <td>{{ d.ip }}</td>
+                        <td>{{ d.mac }}</td>
+                        <td>{{ d.rustdesk }}</td>
+                        <td>{{ d.anydesky }}</td>
+                        <td>{{ d.observacao }}</td>
+                        <td><a href="{{ url_for('dashboard', q=search_text, edit_id=d.id) }}">Editar</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p style="margin-top: 10px;">Digite um patrimonio ou responsavel e clique em Buscar para mostrar os resultados.</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <h3>{% if edit_device %}Editar dispositivo ID {{ edit_device.id }}{% else %}Cadastrar novo dispositivo{% endif %}</h3>
+        <form method="post" action="{{ url_for('save_device') }}">
+            <input type="hidden" name="id" value="{{ edit_device.id if edit_device else '' }}">
+            <div class="row">
+                <div>
+                    <label>Patrimonio *</label><br>
+                    <input name="patrimonio" required value="{{ edit_device.patrimonio if edit_device else '' }}" style="width: 100%;">
+                </div>
+                <div>
+                    <label>Responsavel *</label><br>
+                    <input name="responsavel" required value="{{ edit_device.responsavel if edit_device else '' }}" style="width: 100%;">
+                </div>
+            </div>
+            <div class="row-3" style="margin-top: 10px;">
+                <div>
+                    <label>IP</label><br>
+                    <input name="ip" value="{{ edit_device.ip if edit_device else '' }}" style="width: 100%;">
+                </div>
+                <div>
+                    <label>MAC</label><br>
+                    <input name="mac" value="{{ edit_device.mac if edit_device else '' }}" style="width: 100%;">
+                </div>
+                <div>
+                    <label>RustDesk</label><br>
+                    <input name="rustdesk" value="{{ edit_device.rustdesk if edit_device else '' }}" style="width: 100%;">
+                </div>
+            </div>
+            <div style="margin-top: 10px;">
+                <label>AnyDesk</label><br>
+                <input name="anydesky" value="{{ edit_device.anydesky if edit_device else '' }}" style="width: 100%;">
+            </div>
+            <div style="margin-top: 10px;">
+                <label>Observacao do dispositivo</label><br>
+                <textarea
+                    name="observacao"
+                    placeholder="Ex.: equipamento com defeito, em manutencao, trocado em data X..."
+                    style="width: 100%; min-height: 90px; padding: 10px; border: 1px solid #cfd7e6; border-radius: 6px; resize: vertical;"
+                >{{ edit_device.observacao if edit_device else '' }}</textarea>
+            </div>
+            <div style="margin-top: 12px;">
+                <button type="submit">Salvar</button>
+                <a href="{{ url_for('dashboard', q=search_text) }}"><button type="button" class="secondary">Limpar</button></a>
+            </div>
+        </form>
+    </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rastreador de Sucata</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f9; color: #222; }
+        .container { max-width: 1100px; margin: 24px auto; background: #fff; border-radius: 10px; padding: 18px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+        h1, h2, h3 { margin-top: 0; }
+        .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .card { border: 1px solid #e3e7ee; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+        input, button { padding: 9px 10px; border: 1px solid #cfd7e6; border-radius: 6px; font-size: 14px; }
+        button { cursor: pointer; background: #1f6feb; color: white; border-color: #1f6feb; }
+        button.secondary { background: #6b7280; border-color: #6b7280; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #e5e7eb; padding: 8px; font-size: 13px; text-align: left; }
+        th { background: #f9fafb; }
+        .flash { padding: 10px; border-radius: 6px; margin-bottom: 10px; }
+        .flash.success { background: #ecfdf3; border: 1px solid #86efac; }
+        .flash.warning { background: #fff7ed; border: 1px solid #fdba74; }
+        .flash.error { background: #fef2f2; border: 1px solid #fca5a5; }
+        a { color: #1f6feb; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>
