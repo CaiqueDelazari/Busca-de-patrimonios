@@ -11,7 +11,7 @@
         {% if not show_device_panel %}
             <a href="{{ url_for('dashboard', device_panel=1) }}" style="font-size: 12px;">Aba dispositivo</a>
         {% endif %}
-        <h2 style="margin: 0;">Rastreador de Sucata</h2>
+        <h2 style="margin: 0;">Scrap Tracker</h2>
     </div>
     <div>
         Usuario: <strong>{{ user.nome }}</strong> ({{ user.permissao or "sem permissao" }}) |
@@ -134,7 +134,6 @@
                         <th>RustDesk</th>
                         <th>AnyDesk</th>
                         <th>Observacao</th>
-                        <th>Acao</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -149,7 +148,6 @@
                         <td>{{ d.rustdesk }}</td>
                         <td>{{ d.anydesky }}</td>
                         <td>{{ d.observacao }}</td>
-                        <td><a href="{{ url_for('dashboard', q=search_text, edit_id=d.id) }}">Editar</a></td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -159,51 +157,5 @@
         {% endif %}
     </div>
 
-    <div class="card">
-        <h3>{% if edit_device %}Editar dispositivo ID {{ edit_device.id }}{% else %}Cadastrar novo dispositivo{% endif %}</h3>
-        <form method="post" action="{{ url_for('save_device') }}">
-            <input type="hidden" name="id" value="{{ edit_device.id if edit_device else '' }}">
-            <div class="row">
-                <div>
-                    <label>Patrimonio *</label><br>
-                    <input name="patrimonio" required value="{{ edit_device.patrimonio if edit_device else '' }}" style="width: 100%;">
-                </div>
-                <div>
-                    <label>Responsavel *</label><br>
-                    <input name="responsavel" required value="{{ edit_device.responsavel if edit_device else '' }}" style="width: 100%;">
-                </div>
-            </div>
-            <div class="row-3" style="margin-top: 10px;">
-                <div>
-                    <label>IP</label><br>
-                    <input name="ip" value="{{ edit_device.ip if edit_device else '' }}" style="width: 100%;">
-                </div>
-                <div>
-                    <label>MAC</label><br>
-                    <input name="mac" value="{{ edit_device.mac if edit_device else '' }}" style="width: 100%;">
-                </div>
-                <div>
-                    <label>RustDesk</label><br>
-                    <input name="rustdesk" value="{{ edit_device.rustdesk if edit_device else '' }}" style="width: 100%;">
-                </div>
-            </div>
-            <div style="margin-top: 10px;">
-                <label>AnyDesk</label><br>
-                <input name="anydesky" value="{{ edit_device.anydesky if edit_device else '' }}" style="width: 100%;">
-            </div>
-            <div style="margin-top: 10px;">
-                <label>Observacao do dispositivo</label><br>
-                <textarea
-                    name="observacao"
-                    placeholder="Ex.: equipamento com defeito, em manutencao, trocado em data X..."
-                    style="width: 100%; min-height: 90px; padding: 10px; border: 1px solid #cfd7e6; border-radius: 6px; resize: vertical;"
-                >{{ edit_device.observacao if edit_device else '' }}</textarea>
-            </div>
-            <div style="margin-top: 12px;">
-                <button type="submit">Salvar</button>
-                <a href="{{ url_for('dashboard', q=search_text) }}"><button type="button" class="secondary">Limpar</button></a>
-            </div>
-        </form>
-    </div>
 {% endif %}
 {% endblock %}
