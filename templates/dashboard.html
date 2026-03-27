@@ -74,22 +74,32 @@
 </div>
 {% elif show_device_panel %}
 <div class="card">
-    <h3>Adicionar novo dispositivo</h3>
+    <h3>{% if edit_device_full %}Editar dispositivo ID {{ edit_device_full.id }}{% else %}Adicionar novo dispositivo{% endif %}</h3>
     <form method="post" action="{{ url_for('create_device_from_panel') }}">
+        <input type="hidden" name="id" value="{{ edit_device_full.id if edit_device_full else '' }}">
         <div class="row-3">
             {% for field in device_fields %}
                 <div>
                     <label>{{ field.name }}{% if field.required %} *{% endif %}</label><br>
-                    <input
-                        name="{{ field.name }}"
-                        {% if field.required %}required{% endif %}
-                        style="width: 100%;"
-                    >
+                    {% if field.name == "observacao" %}
+                        <textarea
+                            name="{{ field.name }}"
+                            {% if field.required %}required{% endif %}
+                            style="width: 100%; min-height: 90px; resize: vertical;"
+                        >{{ edit_device_full[field.name] if edit_device_full else '' }}</textarea>
+                    {% else %}
+                        <input
+                            name="{{ field.name }}"
+                            value="{{ edit_device_full[field.name] if edit_device_full and edit_device_full[field.name] is not none else '' }}"
+                            {% if field.required %}required{% endif %}
+                            style="width: 100%;"
+                        >
+                    {% endif %}
                 </div>
             {% endfor %}
         </div>
         <div style="margin-top: 12px;">
-            <button type="submit">Cadastrar dispositivo</button>
+            <button type="submit">{% if edit_device_full %}Salvar alteracoes{% else %}Cadastrar dispositivo{% endif %}</button>
         </div>
     </form>
 </div>
@@ -117,14 +127,18 @@
                 <div>
                     <button type="submit">Buscar</button>
                     <a href="{{ url_for('export_devices', q=search_text) }}"><button type="button" class="secondary">Exportar Excel</button></a>
+                    <button type="submit" name="edit_inline" value="1" class="secondary">Editar</button>
                 </div>
             </div>
-        </form>
 
         {% if search_text %}
+            <div style="margin-top: 10px;">
+                <small>Selecione um dispositivo na lista abaixo e clique em <strong>Editar</strong>.</small>
+            </div>
             <table>
                 <thead>
                     <tr>
+                        <th>Sel</th>
                         <th>ID</th>
                         <th>Patrimonio</th>
                         <th>Setor</th>
@@ -139,6 +153,7 @@
                 <tbody>
                     {% for d in devices %}
                     <tr>
+                        <td><input type="radio" name="edit_id" value="{{ d.id }}"></td>
                         <td>{{ d.id }}</td>
                         <td>{{ d.patrimonio }}</td>
                         <td>{{ d.setor }}</td>
@@ -155,6 +170,64 @@
         {% else %}
             <p style="margin-top: 10px;">Digite um patrimonio ou responsavel e clique em Buscar para mostrar os resultados.</p>
         {% endif %}
+    </form>
+
+    {% if show_edit_inline and edit_device_inline %}
+        <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid #d8e4ff;">
+            <h3 style="margin-top: 0;">Confirmar edicao do dispositivo ID {{ edit_device_inline.id }}</h3>
+            <form method="post" action="{{ url_for('save_device') }}" onsubmit="return confirm('Tem certeza que deseja salvar as alteracoes deste dispositivo?');">
+                <input type="hidden" name="id" value="{{ edit_device_inline.id }}">
+                <input type="hidden" name="q" value="{{ search_text }}">
+
+                <div class="row" style="grid-template-columns: 1fr 1fr;">
+                    <div>
+                        <label>Patrimonio</label><br>
+                        <input name="patrimonio" value="{{ edit_device_inline.patrimonio }}" style="width: 100%;">
+                    </div>
+                    <div>
+                        <label>Setor</label><br>
+                        <input name="setor" value="{{ edit_device_inline.setor }}" style="width: 100%;">
+                    </div>
+                </div>
+
+                <div class="row" style="grid-template-columns: 1fr 1fr; margin-top: 10px;">
+                    <div>
+                        <label>Responsavel</label><br>
+                        <input name="responsavel" value="{{ edit_device_inline.responsavel }}" style="width: 100%;">
+                    </div>
+                    <div>
+                        <label>IP</label><br>
+                        <input name="ip" value="{{ edit_device_inline.ip }}" style="width: 100%;">
+                    </div>
+                </div>
+
+                <div class="row-3" style="margin-top: 10px;">
+                    <div>
+                        <label>MAC</label><br>
+                        <input name="mac" value="{{ edit_device_inline.mac }}" style="width: 100%;">
+                    </div>
+                    <div>
+                        <label>RustDesk</label><br>
+                        <input name="rustdesk" value="{{ edit_device_inline.rustdesk }}" style="width: 100%;">
+                    </div>
+                    <div>
+                        <label>AnyDesk</label><br>
+                        <input name="anydesky" value="{{ edit_device_inline.anydesky }}" style="width: 100%;">
+                    </div>
+                </div>
+
+                <div style="margin-top: 10px;">
+                    <label>Observacao</label><br>
+                    <textarea name="observacao" style="width: 100%; min-height: 90px; resize: vertical;">{{ edit_device_inline.observacao }}</textarea>
+                </div>
+
+                <div style="margin-top: 12px; display: flex; gap: 10px; justify-content: flex-end;">
+                    <a href="{{ url_for('dashboard', q=search_text) }}"><button type="button" class="secondary">Cancelar</button></a>
+                    <button type="submit">Salvar alteracoes</button>
+                </div>
+            </form>
+        </div>
+    {% endif %}
     </div>
 
 {% endif %}

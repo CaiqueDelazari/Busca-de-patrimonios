@@ -22,8 +22,10 @@ from inventarti.repositories import (
     get_dispositivos_form_fields,
     get_dashboard_data,
     get_device_by_id,
+    get_device_full_by_id,
     search_devices,
     update_device,
+    update_device_full,
 )
 from inventarti.services.exporter import export_devices_to_excel_bytes
 
@@ -94,6 +96,7 @@ def dashboard():
     edit_id_raw = request.args.get("edit_id", "").strip()
     show_admin_panel = request.args.get("admin_panel", "0") == "1"
     show_device_panel = request.args.get("device_panel", "0") == "1"
+    show_edit_inline = request.args.get("edit_inline", "0") == "1"
 
     devices = search_devices(q) if q else []
     dashboard_data = get_dashboard_data()
@@ -103,17 +106,28 @@ def dashboard():
     if edit_id_raw.isdigit():
         edit_device = get_device_by_id(int(edit_id_raw))
 
+    edit_device_full = None
+    if show_device_panel and edit_id_raw.isdigit():
+        edit_device_full = get_device_full_by_id(int(edit_id_raw))
+
+    edit_device_inline = None
+    if show_edit_inline and edit_id_raw.isdigit():
+        edit_device_inline = get_device_by_id(int(edit_id_raw))
+
     return render_template(
         "dashboard.html",
         user=session["user"],
         is_admin=_is_admin_user(session["user"]),
         show_admin_panel=show_admin_panel,
         show_device_panel=show_device_panel,
+        show_edit_inline=show_edit_inline,
         search_text=q,
         devices=devices,
         dashboard_data=dashboard_data,
         edit_device=edit_device,
         device_fields=device_fields,
+        edit_device_full=edit_device_full,
+        edit_device_inline=edit_device_inline,
     )
 
 
@@ -121,6 +135,7 @@ def dashboard():
 @_login_required
 def save_device():
     device_id_raw = request.form.get("id", "").strip()
+    q = request.form.get("q", "").strip()
     payload = {
         "patrimonio": request.form.get("patrimonio", "").strip(),
         "responsavel": request.form.get("responsavel", "").strip(),
@@ -128,11 +143,12 @@ def save_device():
         "mac": request.form.get("mac", "").strip(),
         "rustdesk": request.form.get("rustdesk", "").strip(),
         "anydesky": request.form.get("anydesky", "").strip(),
+        "setor": request.form.get("setor", "").strip(),
         "observacao": request.form.get("observacao", "").strip(),
     }
 
-    if not payload["patrimonio"] or not payload["responsavel"]:
-        flash("Patrimonio e responsavel sao obrigatorios.", "warning")
+    if not payload["patrimonio"]:
+        flash("Patrimonio e obrigatorio.", "warning")
         return redirect(url_for("dashboard"))
 
     try:
@@ -145,6 +161,8 @@ def save_device():
     except Exception as exc:
         flash(f"Nao foi possivel salvar: {exc}", "error")
 
+    if q:
+        return redirect(url_for("dashboard", q=q))
     return redirect(url_for("dashboard"))
 
 
@@ -182,18 +200,25 @@ def admin_create_user():
     return redirect(url_for("dashboard", admin_panel=1))
 
 
-@app.post("/devices/create-full")
+@app.post("/devices/save-full")
 @_login_required
 def create_device_from_panel():
     fields = get_dispositivos_form_fields()
+    device_id_raw = request.form.get("id", "").strip()
     payload = {
         field["name"]: request.form.get(field["name"], "").strip()
         for field in fields
     }
 
     try:
+        if device_id_raw.isdigit():
+            update_device_full(int(device_id_raw), payload)
+            flash("Dispositivo atualizado com sucesso.", "success")
+            return redirect(url_for("dashboard", device_panel=1, edit_id=device_id_raw))
+
         new_id = create_device_full(payload)
         flash(f"Dispositivo cadastrado com sucesso (ID {new_id}).", "success")
+        return redirect(url_for("dashboard", device_panel=1, edit_id=new_id))
     except ValueError as exc:
         flash(str(exc), "warning")
     except Exception as exc:

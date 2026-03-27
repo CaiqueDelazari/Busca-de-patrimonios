@@ -172,6 +172,56 @@ def create_device_full(device_data: Dict[str, Any]) -> int:
     return int(row["id"])
 
 
+def get_device_full_by_id(device_id: int) -> Dict[str, Any] | None:
+    query = """
+        SELECT column_name
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'dispositivos'
+        ORDER BY ordinal_position
+    """
+    with get_cursor() as cur:
+        cur.execute(query)
+        cols = [r["column_name"] for r in cur.fetchall()]
+
+    if not cols:
+        return None
+
+    select_query = sql.SQL("SELECT {fields} FROM dispositivos WHERE id = %s LIMIT 1").format(
+        fields=sql.SQL(", ").join(sql.Identifier(c) for c in cols)
+    )
+    with get_cursor() as cur:
+        cur.execute(select_query, (device_id,))
+        return cur.fetchone()
+
+
+def update_device_full(device_id: int, device_data: Dict[str, Any]) -> None:
+    columns = _dispositivos_columns()
+
+    updates: List[sql.Composable] = []
+    params: List[Any] = []
+
+    for column_name, raw_value in device_data.items():
+        if column_name not in columns or column_name == "id":
+            continue
+
+        normalized_value = _normalize_for_column(column_name, raw_value)
+        updates.append(
+            sql.SQL("{} = {}").format(sql.Identifier(column_name), sql.Placeholder())
+        )
+        params.append(normalized_value)
+
+    if not updates:
+        raise ValueError("Nenhum campo valido foi informado para atualizar.")
+
+    params.append(device_id)
+    query = sql.SQL("UPDATE dispositivos SET {updates} WHERE id = %s").format(
+        updates=sql.SQL(", ").join(updates)
+    )
+    with get_cursor() as cur:
+        cur.execute(query, params)
+
+
 def _so_expression(columns: set[str]) -> str:
     if "so" in columns and "marca" in columns:
         return "COALESCE(so, marca, '')"
